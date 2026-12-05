@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102a43">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="PetroConvert: محول وحدات وحاسبات هندسية لقطاع النفط والغاز والحفر والإنتاج. يعمل دون اتصال بالإنترنت.">
+  <title>PetroConvert | محول وحدات النفط</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>try{var t=JSON.parse(localStorage.getItem("petroconvert.v2")||"{}").theme;if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="#/convert" aria-label="PetroConvert - الصفحة الرئيسية">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-text"><b>PetroConvert</b><small>OILFIELD UNIT CONVERTER</small></span>
+      </a>
+      <div class="top-actions">
+        <span class="status-pill" id="networkStatus" role="status"><i></i><span>متصل</span></span>
+        <button type="button" class="icon-btn" id="installBtn" hidden aria-label="تثبيت التطبيق" title="تثبيت التطبيق">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="تبديل الوضع الداكن" title="الوضع الداكن">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ المحول ============ -->
+      <section class="page" id="page-convert" aria-labelledby="h-convert">
+        <h1 class="sr-only" id="h-convert">محول الوحدات</h1>
+        <div class="field">
+          <span class="lbl" id="catLbl">التصنيف</span>
+          <button type="button" class="select-btn cat-btn" id="catBtn" aria-haspopup="dialog" aria-labelledby="catLbl catBtn"></button>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label class="lbl" for="inputValue">القيمة</label>
+            <div class="input-row">
+              <input id="inputValue" class="num-input" type="text" inputmode="decimal" autocomplete="off" placeholder="أدخل القيمة" dir="ltr">
+              <button type="button" class="swap-btn sign-btn" id="signBtn" aria-label="تبديل الإشارة (+/−)" title="تبديل الإشارة">±</button>
+            </div>
+          </div>
+          <div class="unit-row">
+            <div class="field">
+              <span class="lbl" id="fromLbl">من</span>
+              <button type="button" class="select-btn unit-btn" id="fromBtn" aria-haspopup="dialog" aria-labelledby="fromLbl fromBtn"></button>
+            </div>
+            <button type="button" class="swap-btn" id="swapBtn" aria-label="تبديل الوحدتين" title="تبديل الوحدتين">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4m4 4H7"/></svg>
+            </button>
+            <div class="field">
+              <span class="lbl" id="toLbl">إلى</span>
+              <button type="button" class="select-btn unit-btn" id="toBtn" aria-haspopup="dialog" aria-labelledby="toLbl toBtn"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card" aria-live="polite">
+          <div class="result-top"><span>النتيجة</span><span class="live-tag"><i></i> تحويل مباشر</span></div>
+          <div class="result-line"><strong id="resultValue">—</strong><span id="resultUnit"></span></div>
+          <div class="result-bottom">
+            <span id="resultEquation" class="ltr"></span>
+            <span class="result-actions">
+              <button type="button" class="chip-btn" id="favBtn" aria-pressed="false" aria-label="إضافة إلى المفضلة">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z"/></svg>
+              </button>
+              <button type="button" class="chip-btn" id="copyBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>نسخ</span></button>
+            </span>
+          </div>
+        </div>
+        <p class="msg msg-warn" id="convWarn" role="alert" hidden></p>
+
+        <div class="row-between">
+          <span class="lbl" id="precLbl">عدد الخانات العشرية</span>
+          <button type="button" class="select-btn mini-btn" id="precBtn" aria-haspopup="dialog" aria-labelledby="precLbl precBtn"></button>
+        </div>
+
+        <div class="note-box"><span class="note-icon" aria-hidden="true">ƒx</span><div><b>ملاحظة هندسية</b><p id="categoryNote"></p></div></div>
+
+        <section class="card saved" aria-labelledby="savedTitle">
+          <div class="seg" role="tablist" aria-label="المحفوظات" id="savedTabs">
+            <button type="button" role="tab" id="tabRecent" aria-selected="true" aria-controls="savedList">آخر التحويلات</button>
+            <button type="button" role="tab" id="tabFav" aria-selected="false" aria-controls="savedList">المفضلة</button>
+          </div>
+          <h2 class="sr-only" id="savedTitle">المحفوظات</h2>
+          <div id="savedList" role="tabpanel" class="saved-list"></div>
+          <button type="button" class="text-btn" id="clearSaved" hidden>مسح القائمة</button>
+        </section>
+      </section>
+
+      <!-- ============ الوحدات ============ -->
+      <section class="page" id="page-units" aria-labelledby="h-units" hidden>
+        <h1 class="page-title" id="h-units">دليل الوحدات</h1>
+        <p class="page-sub">الاختصار والاسم بالإنجليزية والعربية لكل وحدة. اضغط على وحدة لفتحها في المحول.</p>
+        <div class="field">
+          <span class="lbl" id="uCatLbl">التصنيف</span>
+          <button type="button" class="select-btn cat-btn" id="unitsCatBtn" aria-haspopup="dialog" aria-labelledby="uCatLbl unitsCatBtn"></button>
+        </div>
+        <input id="unitsSearch" class="search-input" type="search" placeholder="ابحث عن وحدة (اختصار أو اسم)" aria-label="بحث في الوحدات" autocomplete="off">
+        <div id="unitsList"></div>
+      </section>
+
+      <!-- ============ المعاملات ============ -->
+      <section class="page" id="page-factors" aria-labelledby="h-factors" hidden>
+        <h1 class="page-title" id="h-factors">معاملات التحويل الشائعة</h1>
+        <p class="page-sub">أشهر معاملات التحويل بين الوحدات في النفط والغاز. اضغط على أي معامل لفتحه في المحول.</p>
+        <div class="field">
+          <span class="lbl" id="fCatLbl">التصنيف</span>
+          <button type="button" class="select-btn cat-btn" id="factorsCatBtn" aria-haspopup="dialog" aria-labelledby="fCatLbl factorsCatBtn"></button>
+        </div>
+        <input id="factorsSearch" class="search-input" type="search" placeholder="ابحث (مثال: psi، bbl، ضغط)" aria-label="بحث في المعاملات" autocomplete="off">
+        <div id="factorsList"></div>
+      </section>
+
+      <!-- ============ الحاسبات ============ -->
+      <section class="page" id="page-calc" aria-labelledby="h-calc" hidden>
+        <h1 class="page-title" id="h-calc">الحاسبات الهندسية</h1>
+        <div class="field">
+          <span class="lbl" id="calcLbl">اختر الحاسبة</span>
+          <button type="button" class="select-btn cat-btn" id="calcBtn" aria-haspopup="dialog" aria-labelledby="calcLbl calcBtn"></button>
+        </div>
+        <p class="page-sub" id="calcDesc"></p>
+        <div class="card" id="calcForm"></div>
+        <div id="calcMessages"></div>
+        <div id="calcResults"></div>
+        <div class="formula-line ltr" id="calcFormula" hidden></div>
+      </section>
+    </main>
+
+    <footer class="foot">PetroConvert • أداة مساعدة للمهندسين والطلاب. تحقق من أساس القياس قبل اعتماد النتائج التشغيلية.</footer>
+
+    <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+      <a href="#/convert" data-nav="convert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4m4 4H7"/></svg><span>المحول</span></a>
+      <a href="#/units" data-nav="units"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>الوحدات</span></a>
+      <a href="#/factors" data-nav="factors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z"/></svg><span>المعاملات</span></a>
+      <a href="#/calc" data-nav="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2m4 0h2M8 16h2m4 0h2"/></svg><span>الحاسبات</span></a>
+    </nav>
+  </div>
+
+  <!-- نافذة القوائم والحوارات (بنفس تصميم الموقع) -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="sheetTitle"></h2>
+        <button type="button" class="icon-btn" id="sheetClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <input type="search" class="search-input" id="sheetSearch" placeholder="بحث..." aria-label="بحث في القائمة" autocomplete="off" hidden>
+      <div class="sheet-body" id="sheetBody"></div>
+      <div class="sheet-actions" id="sheetActions" hidden></div>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:20px;text-align:center">يتطلب PetroConvert تفعيل JavaScript.</p></noscript>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="calculators.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
