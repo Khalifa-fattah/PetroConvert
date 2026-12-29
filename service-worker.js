@@ -1,4 +1,4 @@
-const CACHE_NAME = "petroconvert-v4";
+const CACHE_NAME = "petroconvert-v5";
 const APP_SHELL = [
   "./", "./index.html", "./styles.css", "./data.js", "./engine.js", "./calculators.js", "./app.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",

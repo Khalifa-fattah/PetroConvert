@@ -237,7 +237,7 @@ function showNote(i) {
   noteIndex = (i + list.length) % list.length;
   const note = list[noteIndex];
   $("categoryNote").textContent = bidi(note.t);
-  $("noteFormula").textContent = note.f || "";
+  showFormula($("noteFormula"), note.f || "");
   $("noteFormula").hidden = !note.f;
   $("noteCount").textContent = `${noteIndex + 1} / ${list.length}`;
   const slide = $("noteSlide");                  // إعادة تشغيل حركة الظهور
@@ -300,9 +300,35 @@ function updateConverter() {
   if (userActed && finite(value)) recentTimer = setTimeout(() => pushRecent(value), 1500);
 }
 
+/* عرض المعادلة مع رسم القسمة على شكل بسط ومقام */
+function formulaNodes(text) {
+  const tokens = [];
+  let depth = 0, cur = "";
+  for (const ch of text) {                       // تقسيم بالمسافات مع إبقاء الأقواس قطعة واحدة
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === " " && !depth) { tokens.push(cur); cur = ""; } else cur += ch;
+  }
+  tokens.push(cur);
+  const bare = t => (t.length === 1 && /^\(.*\)$/.test(t[0]) ? t[0].slice(1, -1) : t.join(" "));
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "÷" && tokens[i] !== "/") { out.push(tokens[i]); continue; }
+    const num = [out.pop()];
+    while (out[out.length - 1] === "×") num.unshift(out.splice(-2, 1)[0], out.pop());
+    out.push({ num: bare(num), den: bare([tokens[++i]]) });
+  }
+  return out.map(t => typeof t === "string" ? h("span", { text: t })
+    : h("span", { class: "frac" }, h("span", { class: "frac-num", text: t.num }), h("span", { class: "sr-only", text: " ÷ " }), h("span", { text: t.den })));
+}
+function showFormula(el, text) {
+  el.classList.add("formula");
+  el.replaceChildren(...formulaNodes(text));
+}
+
 function renderFormula(value) {
   $("formulaCard").hidden = false;
-  $("resultFormula").textContent = Engine.formula(S.cat, S.from, S.to);
+  showFormula($("resultFormula"), Engine.formula(S.cat, S.from, S.to));
   const sub = $("formulaSub");
   let text = "";
   if (S.cat.gas && (S.from === "γg" || S.to === "γg") && finite(value)) {
