@@ -65,6 +65,14 @@ const Engine = (() => {
   };
   function formula(cat, from, to) {
     if (from === to) return `${to} = ${from}`;
+    if (cat.gas && (from === "γg" || to === "γg")) {
+      if (from === "γg") {
+        const k = 1 / unitOf(cat, to).f * LBFT3;
+        return `${to} = 2.699 × γg × P ÷ (Z × T)` + (Math.abs(k - 1) < 1e-12 ? "" : ` × ${fmtSig(k, 7)}`);
+      }
+      const k = unitOf(cat, from).f / LBFT3;
+      return `γg = ${Math.abs(k - 1) < 1e-12 ? from : `(${from} × ${fmtSig(k, 7)})`} × Z × T ÷ (2.699 × P)`;
+    }
     if (cat.id === "temperature") return TEMP[`${from}>${to}`];
     const a = unitOf(cat, from), b = unitOf(cat, to);
     if (from === "°API") {
@@ -103,5 +111,34 @@ const Engine = (() => {
     return { z: A * ppr / y, ppr, tpr, inRange: tpr >= 1.2 && tpr <= 3 && ppr >= 0.2 && ppr <= 30 };
   }
 
-  return { catById, convertible, unitOf, toBase, fromBase, convert, fmt, fmtSig, sanityWarning, formula, zFactor };
+  /* ---------- كثافة الغاز: ρ = 2.699 × γg × P / (Z × T) ---------- */
+  const LBFT3 = K.LBM / K.FT3;                // 1 lb/ft³ بوحدة kg/m³
+  const GAS_C = 28.9647 / 10.7316;            // كتلة الهواء المولية / ثابت الغازات
+  function gasDensityCat(pPsia, tF, zManual) {
+    const tR = tF + 459.67;
+    const zFor = g => {
+      if (Number.isFinite(zManual)) return zManual;
+      return g >= 0.55 && g <= 1.7 ? zFactor(pPsia, tR, g).z : NaN;
+    };
+    const rho = g => GAS_C * g * pPsia / (zFor(g) * tR) * LBFT3;
+    const gamma = kgm3 => {                    // العملية العكسية (Z يعتمد على γg)
+      if (Number.isFinite(zManual)) return kgm3 / LBFT3 * zManual * tR / (GAS_C * pPsia);
+      let lo = 0.55, hi = 1.7;                 // تنصيف داخل مدى تقدير Z
+      if (!(kgm3 >= rho(lo) * (1 - 1e-9) && kgm3 <= rho(hi) * (1 + 1e-9))) return NaN;
+      for (let i = 0; i < 50; i++) {
+        const mid = (lo + hi) / 2;
+        if (rho(mid) < kgm3) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
+    const lin = s => catById("density").units.find(x => x.s === s);
+    return {
+      ...catById("density"), gas: { pPsia, tF, tR, zManual, zFor, gamma }, def: ["γg", "lb/ft³"],
+      note: "كثافة الغاز تعتمد على الضغط والحرارة و Z. و γg كثافة نسبية للهواء وليست للماء، ولا توجد للغاز درجة °API.",
+      units: [{ s: "γg", en: "Gas specific gravity (air = 1)", ar: "الكثافة النسبية للغاز", toB: rho, fromB: gamma },
+              lin("lb/ft³"), lin("kg/m³"), lin("g/cm³"), lin("ppg")]
+    };
+  }
+
+  return { gasDensityCat, catById, convertible, unitOf, toBase, fromBase, convert, fmt, fmtSig, sanityWarning, formula, zFactor };
 })();

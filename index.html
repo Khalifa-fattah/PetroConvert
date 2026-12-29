@@ -41,6 +41,21 @@
           <button type="button" class="select-btn cat-btn" id="catBtn" aria-haspopup="dialog" aria-labelledby="catLbl catBtn"></button>
         </div>
 
+        <div class="card" id="phaseCard" hidden>
+          <div class="field">
+            <span class="lbl">نوع المائع</span>
+            <div class="seg" role="radiogroup" aria-label="نوع المائع">
+              <button type="button" role="radio" data-phase="oil">زيت / سائل</button>
+              <button type="button" role="radio" data-phase="gas">غاز</button>
+            </div>
+          </div>
+          <div id="gasConds" class="gas-conds" hidden>
+            <label><span class="lbl">الضغط psia</span><input id="gasP" class="num-input" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label>
+            <label><span class="lbl">الحرارة <bdi dir="ltr">°F</bdi></span><input id="gasT" class="num-input" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label>
+            <label><span class="lbl">معامل Z</span><input id="gasZ" class="num-input" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="تلقائي"></label>
+          </div>
+        </div>
+
         <div class="card">
           <div class="field">
             <label class="lbl" for="inputValue">القيمة</label>
@@ -67,8 +82,6 @@
         <div class="result-card" aria-live="polite">
           <div class="result-top"><span>النتيجة</span><span class="live-tag"><i></i> تحويل مباشر</span></div>
           <div class="result-line"><strong id="resultValue">—</strong><span id="resultUnit"></span></div>
-          <div class="result-formula ltr" id="resultFormula" hidden></div>
-          <button type="button" class="formula-btn" id="formulaBtn" aria-pressed="false" aria-controls="resultFormula">إظهار معادلة التحويل</button>
           <div class="result-bottom">
             <span id="resultEquation" class="ltr"></span>
             <span class="result-actions">
@@ -79,6 +92,11 @@
             </span>
           </div>
         </div>
+        <div class="card formula-card" id="formulaCard" hidden>
+          <span class="lbl">معادلة التحويل</span>
+          <div class="result-formula ltr" id="resultFormula"></div>
+          <div class="formula-sub ltr" id="formulaSub" hidden></div>
+        </div>
         <p class="msg msg-warn" id="convWarn" role="alert" hidden></p>
 
         <div class="row-between">
@@ -86,16 +104,12 @@
           <button type="button" class="select-btn mini-btn" id="precBtn" aria-haspopup="dialog" aria-labelledby="precLbl precBtn"></button>
         </div>
 
-        <div class="note-box" id="noteBox" aria-roledescription="carousel" aria-label="ملاحظات هندسية">
+        <div class="note-box" id="noteBox" tabindex="0" aria-roledescription="carousel" aria-label="ملاحظات هندسية">
           <span class="note-icon" aria-hidden="true">ƒx</span>
           <div class="note-main">
             <b>ملاحظة هندسية</b>
             <div id="noteSlide"><p id="categoryNote"></p><p class="note-formula ltr" id="noteFormula" hidden></p></div>
-            <div class="note-nav">
-              <button type="button" id="notePrev" aria-label="الملاحظة السابقة">‹</button>
-              <span id="noteCount" class="ltr"></span>
-              <button type="button" id="noteNext" aria-label="الملاحظة التالية">›</button>
-            </div>
+            <span id="noteCount" class="note-count ltr"></span>
           </div>
         </div>
 

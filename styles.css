@@ -114,12 +114,13 @@ main{padding:16px 14px 0}
 .note-box .note-formula{margin-top:4px;font-family:Inter,"IBM Plex Sans Arabic",sans-serif;font-weight:600;text-align:right}
 .note-in{animation:noteIn .35s ease}
 @keyframes noteIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
-.note-nav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px;font:12px Inter,sans-serif;color:var(--muted)}
-.note-nav button{width:36px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
-.result-formula{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);font:600 14px/1.6 Inter,"IBM Plex Sans Arabic",sans-serif;overflow-wrap:anywhere;text-align:left}
-.result-formula[hidden]{display:none}
-.formula-btn{position:relative;margin:0 0 12px;min-height:32px;padding:4px 12px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:transparent;color:#fff;font:inherit;font-size:12px;cursor:pointer}
-.formula-btn[aria-pressed="true"]{background:rgba(111,227,212,.18);border-color:#6fe3d4}
+.note-count{display:block;text-align:center;margin-top:6px;font:12px Inter,sans-serif;color:var(--muted)}
+.gas-conds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gas-conds[hidden],.formula-card[hidden]{display:none}
+.gas-conds label{min-width:0}
+.gas-conds input{width:100%}
+.result-formula{margin-top:6px;font:700 16px/1.7 Inter,"IBM Plex Sans Arabic",sans-serif;overflow-wrap:anywhere;text-align:left}
+.formula-sub{margin-top:4px;font:12.5px/1.6 Inter,"IBM Plex Sans Arabic",sans-serif;color:var(--muted);text-align:left}
 .note-box b{font-size:13px}
 .note-box p{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.8}
 

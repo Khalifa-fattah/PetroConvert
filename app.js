@@ -56,7 +56,7 @@ const finite = Number.isFinite;
 /* ---------- التخزين المحلي (آمن عند الحجب) ---------- */
 const Store = {
   key: "petroconvert.v2",
-  data: { theme: null, cat: "volume", precision: 4, units: {}, recents: [], favs: [], calc: "gauge", calcState: {} },
+  data: { phase: {}, gas: { p: "14.696", t: "60", z: "" }, theme: null, cat: "volume", precision: 4, units: {}, recents: [], favs: [], calc: "gauge", calcState: {} },
   load() {
     try {
       const raw = JSON.parse(localStorage.getItem(this.key) || "null");
@@ -65,6 +65,9 @@ const Store = {
     if (!Engine.catById(this.data.cat)) this.data.cat = "volume";
     if (![2, 4, 6, 8, 10, 12].includes(this.data.precision)) this.data.precision = 4;
     if (!Array.isArray(this.data.recents)) this.data.recents = [];
+    if (!this.data.phase || typeof this.data.phase !== "object") this.data.phase = {};
+    if (!this.data.gas || typeof this.data.gas !== "object") this.data.gas = { p: "14.696", t: "60", z: "" };
+    delete this.data.showFormula;
     if (!Array.isArray(this.data.favs)) this.data.favs = [];
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* تجاهل */ } }
@@ -186,14 +189,36 @@ function pickPrecision(onChange) {
 /* ============================================================
    المحول
    ============================================================ */
-const S = { cat: null, from: "", to: "" };
+const S = { cat: null, phase: null, from: "", to: "" };
 let recentTimer = null;
 let userActed = false;   // لا نسجل القيمة الافتراضية في آخر التحويلات
 
+/* تصنيف المحول حسب نوع المائع (null = لا يختلف بين الزيت والغاز) */
+function converterCat(id, phase) {
+  if (!PHASES[id]) return Engine.catById(id) || CATEGORIES[0];
+  if (id === "density" && phase === "gas") {
+    const g = Store.data.gas;
+    return Engine.gasDensityCat(parseNum(g.p), parseNum(g.t), String(g.z).trim() ? parseNum(g.z) : undefined);
+  }
+  return PHASES[id][phase];
+}
+/* اختيار النوع الذي يحتوي الوحدتين (للفتح من المعاملات والوحدات والمحفوظات) */
+function phaseFor(id, from, to, wanted) {
+  if (!PHASES[id]) return null;
+  if (wanted) return wanted;
+  const has = p => [from, to].every(s => !s || Engine.unitOf(converterCat(id, p), s));
+  const current = Store.data.phase[id] || "oil";
+  return has(current) ? current : (["oil", "gas"].find(has) || "oil");
+}
+const unitsKey = () => (S.phase === "gas" ? `${S.cat.id}:gas` : S.cat.id);
+
 function selectCategory(id, opts = {}) {
-  S.cat = Engine.catById(id) || CATEGORIES[0];
+  const catId = Engine.catById(id) ? id : CATEGORIES[0].id;
+  S.phase = phaseFor(catId, opts.from, opts.to, opts.phase);
+  if (S.phase) Store.data.phase[catId] = S.phase;
+  S.cat = converterCat(catId, S.phase);
   const list = Engine.convertible(S.cat).map(x => x.s);
-  const saved = Store.data.units[S.cat.id] || {};
+  const saved = Store.data.units[unitsKey()] || {};
   const pick = (want, fallback) => (list.includes(want) ? want : fallback);
   S.from = pick(opts.from || saved.from, pick(S.cat.def[0], list[0]));
   S.to = pick(opts.to || saved.to, pick(S.cat.def[1], list[1] || list[0]));
@@ -223,8 +248,10 @@ function showNote(i) {
 function initNotes() {
   const box = $("noteBox");
   let start = null;
-  $("noteNext").addEventListener("click", () => showNote(noteIndex + 1));
-  $("notePrev").addEventListener("click", () => showNote(noteIndex - 1));
+  box.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") showNote(noteIndex + 1);
+    if (e.key === "ArrowRight") showNote(noteIndex - 1);
+  });
   box.addEventListener("pointerdown", e => { start = { x: e.clientX, y: e.clientY }; });
   box.addEventListener("pointercancel", () => { start = null; });
   box.addEventListener("pointerup", e => {
@@ -243,11 +270,9 @@ function updateConverter() {
   setSelectBtn($("toBtn"), S.to);
   setSelectBtn($("precBtn"), String(digits));
   $("resultUnit").textContent = S.to;
-  const show = Store.data.showFormula === true;
-  $("resultFormula").hidden = !show;
-  $("resultFormula").textContent = show ? Engine.formula(S.cat, S.from, S.to) : "";
-  $("formulaBtn").setAttribute("aria-pressed", show ? "true" : "false");
-  $("formulaBtn").textContent = show ? "إخفاء معادلة التحويل" : "إظهار معادلة التحويل";
+  $("phaseCard").hidden = !S.phase;
+  document.querySelectorAll("[data-phase]").forEach(b => b.setAttribute("aria-checked", b.dataset.phase === S.phase ? "true" : "false"));
+  $("gasConds").hidden = !S.cat.gas;
   const warn = $("convWarn");
   const raw = $("inputValue").value.trim();
   if (!finite(value)) {
@@ -261,30 +286,66 @@ function updateConverter() {
     const w = Engine.sanityWarning(S.cat, value, S.from) || (!finite(result) ? "تعذر حساب النتيجة لهذه القيمة." : null);
     warn.hidden = !w; warn.textContent = w || "";
   }
-  const fav = isFav(S.cat.id, S.from, S.to);
+  renderFormula(value);
+  if (S.cat.gas) {
+    const w = gasWarning(value);
+    if (w) { warn.hidden = false; warn.textContent = w; }
+  }
+  const fav = isFav(S.cat.id, S.from, S.to, S.phase);
   $("favBtn").setAttribute("aria-pressed", fav ? "true" : "false");
   $("favBtn").setAttribute("aria-label", fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة");
-  Store.data.units[S.cat.id] = { from: S.from, to: S.to };
+  Store.data.units[unitsKey()] = { from: S.from, to: S.to };
   Store.save();
   clearTimeout(recentTimer);
   if (userActed && finite(value)) recentTimer = setTimeout(() => pushRecent(value), 1500);
 }
 
+function renderFormula(value) {
+  $("formulaCard").hidden = false;
+  $("resultFormula").textContent = Engine.formula(S.cat, S.from, S.to);
+  const sub = $("formulaSub");
+  let text = "";
+  if (S.cat.gas && (S.from === "γg" || S.to === "γg") && finite(value)) {
+    const g = S.cat.gas;
+    const z = g.zFor(S.from === "γg" ? value : Engine.convert(S.cat, value, S.from, S.to));
+    if (finite(z) && finite(g.pPsia) && finite(g.tR))
+      text = `P = ${Engine.fmt(g.pPsia, 3)} psia ، T = ${Engine.fmt(g.tR, 2)} °R ، Z = ${Engine.fmt(z, 4)}`;
+  }
+  sub.textContent = text;
+  sub.hidden = !text;
+}
+function gasWarning(value) {
+  const g = S.cat.gas;
+  if (!(g.pPsia > 0)) return "أدخل ضغطاً مطلقاً أكبر من الصفر (psia).";
+  if (!(g.tR > 0)) return "أدخل درجة حرارة صحيحة (°F).";
+  if (g.zManual !== undefined && !(g.zManual > 0)) return "معامل Z يجب أن يكون أكبر من الصفر (أو اتركه فارغاً).";
+  if (!finite(value)) return null;
+  if (value <= 0) return "الكثافة يجب أن تكون أكبر من الصفر.";
+  const gamma = S.from === "γg" ? value : Engine.convert(S.cat, value, S.from, "γg");
+  if (g.zManual === undefined) {
+    if (!(gamma >= 0.55 && gamma <= 1.7)) return "تقدير Z التلقائي يعمل فقط لغاز γg بين 0.55 و1.7. أدخل Z يدوياً.";
+    const r = Engine.zFactor(g.pPsia, g.tR, gamma);
+    if (r.tpr < 1.2 || r.tpr > 3 || r.ppr > 30) return "الظروف خارج المدى المعتمد لتقدير Z، فالنتيجة تقريبية.";
+  }
+  return null;
+}
+
 function pushRecent(value) {
-  const item = { cat: S.cat.id, from: S.from, to: S.to, value: plainNum(value) };
-  const list = Store.data.recents.filter(r => !(r.cat === item.cat && r.from === item.from && r.to === item.to && r.value === item.value));
+  const item = { cat: S.cat.id, phase: S.phase, from: S.from, to: S.to, value: plainNum(value) };
+  const list = Store.data.recents.filter(r => !(r.cat === item.cat && r.phase === item.phase && r.from === item.from && r.to === item.to && r.value === item.value));
   list.unshift(item);
   Store.data.recents = list.slice(0, 8);
   Store.save();
   renderSaved();
 }
-const isFav = (cat, from, to) => Store.data.favs.some(f => f.cat === cat && f.from === from && f.to === to);
+const sameFav = (f, cat, from, to, phase) => f.cat === cat && f.from === from && f.to === to && (f.phase || "oil") === (phase || "oil");
+const isFav = (cat, from, to, phase) => Store.data.favs.some(f => sameFav(f, cat, from, to, phase));
 function toggleFav() {
-  if (isFav(S.cat.id, S.from, S.to)) {
-    Store.data.favs = Store.data.favs.filter(f => !(f.cat === S.cat.id && f.from === S.from && f.to === S.to));
+  if (isFav(S.cat.id, S.from, S.to, S.phase)) {
+    Store.data.favs = Store.data.favs.filter(f => !sameFav(f, S.cat.id, S.from, S.to, S.phase));
     toast("أُزيل من المفضلة");
   } else {
-    Store.data.favs.unshift({ cat: S.cat.id, from: S.from, to: S.to });
+    Store.data.favs.unshift({ cat: S.cat.id, phase: S.phase, from: S.from, to: S.to });
     Store.data.favs = Store.data.favs.slice(0, 30);
     toast("أُضيف إلى المفضلة", "ok");
   }
@@ -305,16 +366,16 @@ function renderSaved() {
   for (const it of list) {
     const cat = Engine.catById(it.cat);
     if (!cat) continue;
-    box.append(h("button", { type: "button", class: "saved-item", onclick: () => openConverter(it.cat, it.from, it.to, it.value ?? "1") },
+    box.append(h("button", { type: "button", class: "saved-item", onclick: () => openConverter(it.cat, it.from, it.to, it.value ?? "1", it.phase) },
       h("span", { class: "si-main", text: `${it.value ?? 1} ${it.from} → ${it.to}` }),
-      h("span", { class: "si-cat", text: cat.name })));
+      h("span", { class: "si-cat", text: cat.name + (it.phase === "gas" ? " • غاز" : "") })));
   }
   $("clearSaved").hidden = !list.length;
 }
 
-function openConverter(catId, from, to, value) {
+function openConverter(catId, from, to, value, phase) {
   userActed = true;
-  selectCategory(catId, { from, to, value: value === undefined ? undefined : String(value) });
+  selectCategory(catId, { from, to, phase, value: value === undefined ? undefined : String(value) });
   if (location.hash !== "#/convert") location.hash = "#/convert"; else window.scrollTo(0, 0);
 }
 
@@ -334,7 +395,16 @@ function initConverter() {
     userActed = true; updateConverter(); el.focus();
   });
   $("favBtn").addEventListener("click", toggleFav);
-  $("formulaBtn").addEventListener("click", () => { Store.data.showFormula = !Store.data.showFormula; updateConverter(); });
+  document.querySelectorAll("[data-phase]").forEach(b => b.addEventListener("click", () => {
+    userActed = true; selectCategory(S.cat.id, { phase: b.dataset.phase });
+  }));
+  for (const [id, key] of [["gasP", "p"], ["gasT", "t"], ["gasZ", "z"]]) {
+    $(id).value = Store.data.gas[key];
+    $(id).addEventListener("input", () => {
+      userActed = true; Store.data.gas[key] = $(id).value;
+      S.cat = converterCat("density", "gas"); updateConverter();
+    });
+  }
   $("copyBtn").addEventListener("click", () => copyText(`${plainResult()} ${S.to}`));
   $("tabRecent").addEventListener("click", () => { savedTab = "recent"; renderSaved(); });
   $("tabFav").addEventListener("click", () => { savedTab = "fav"; renderSaved(); });

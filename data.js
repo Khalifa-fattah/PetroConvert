@@ -304,6 +304,36 @@ const CATEGORIES = [
     ] }
 ];
 
+/* ============================================================
+   الزيت والغاز: التصنيفات التي تختلف بحسب المائع.
+   الزيت (السائل) = التصنيف الأصلي (أو قائمة وحداته أدناه)، والغاز = قائمة مستقلة.
+   ============================================================ */
+const PHASES = (() => {
+  const base = id => CATEGORIES.find(c => c.id === id);
+  const only = (cat, syms) => syms.map(s => cat.units.find(x => x.s === s));
+  const variant = (id, syms, def, note, from = id) =>
+    ({ ...base(id), units: only(base(from), syms), def, note });
+
+  return {
+    density: { oil: base("density") },   // الغاز يُبنى في engine.js لأنه يعتمد على P و T و Z
+    volume: {
+      oil: base("volume"),
+      gas: variant("volume", ["scf", "Mscf", "MMscf", "Bscf", "Tscf", "Sm³", "Nm³"], ["MMscf", "Sm³"],
+        "أحجام الغاز تُقاس عند ظروف قياسية. لتحويل الحجم بين ضغط وحرارة مختلفين استخدم حاسبة الغاز.", "gasvol")
+    },
+    flow: {
+      oil: variant("flow", ["m³/s", "m³/h", "m³/day", "L/s", "L/min", "bbl/day", "Mbbl/day", "bbl/h", "bbl/min", "gpm", "ft³/min"],
+        ["bbl/day", "m³/day"], "معدلات تدفق السوائل (النفط والماء وسوائل الحفر)."),
+      gas: variant("flow", ["scf/day", "Mscf/day", "MMscf/day", "m³/day", "m³/h"], ["MMscf/day", "m³/day"],
+        "معدلات الغاز هنا عند الظروف القياسية، و m³ تعني متراً مكعباً قياسياً.")
+    },
+    fvf: {
+      oil: variant("fvf", ["rb/STB", "rm³/Sm³"], ["rb/STB", "rm³/Sm³"], "Bo: حجم النفط في المكمن لكل برميل في خزان التخزين."),
+      gas: variant("fvf", ["rb/scf", "rb/Mscf", "rft³/scf", "rm³/Sm³"], ["rb/Mscf", "rft³/scf"], "Bg: حجم الغاز في المكمن لكل وحدة حجم قياسي.")
+    }
+  };
+})();
+
 /* ملاحظات عامة تتناوب في بطاقة الملاحظة الهندسية: t = النص، f = المعادلة (اختياري) */
 const NOTES = [
   { t: "الضغط المطلق = الضغط القياسي + الضغط الجوي (14.696 psi عند مستوى البحر).", f: "psia = psig + 14.696" },
