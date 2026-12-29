@@ -323,6 +323,7 @@ function formulaNodes(text) {
 }
 function showFormula(el, text) {
   el.classList.add("formula");
+  el.setAttribute("dir", "ltr");               // المعادلة تُقرأ دائماً من اليسار إلى اليمين
   el.replaceChildren(...formulaNodes(text));
 }
 

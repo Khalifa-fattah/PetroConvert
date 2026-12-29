@@ -125,7 +125,7 @@ main{padding:16px 14px 0}
 .frac{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;max-width:100%}
 .frac>span{padding:0 6px}
 .frac .frac-num{border-bottom:2px solid currentColor}
-.note-box .note-formula.formula{justify-content:flex-end}
+.note-box .note-formula.formula{justify-content:flex-start;text-align:left}
 .formula-sub{margin-top:4px;font:12.5px/1.6 Inter,"IBM Plex Sans Arabic",sans-serif;color:var(--muted);text-align:left}
 .note-box b{font-size:13px}
 .note-box p{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.8}
