@@ -331,7 +331,9 @@ function showFormula(el, text) {
 
 function renderFormula(value) {
   $("formulaCard").hidden = false;
-  showFormula($("resultFormula"), Engine.formula(S.cat, S.from, S.to));
+  // الناتج في آخر المعادلة: "المدخل ... = الناتج"
+  const [lhs, rhs] = Engine.formula(S.cat, S.from, S.to).split(" = ");
+  showFormula($("resultFormula"), `${rhs} = ${lhs}`);
   const sub = $("formulaSub");
   let text = "";
   if (S.cat.gas && (S.from === "γg" || S.to === "γg") && finite(value)) {
