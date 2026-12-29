@@ -67,6 +67,8 @@
         <div class="result-card" aria-live="polite">
           <div class="result-top"><span>النتيجة</span><span class="live-tag"><i></i> تحويل مباشر</span></div>
           <div class="result-line"><strong id="resultValue">—</strong><span id="resultUnit"></span></div>
+          <div class="result-formula ltr" id="resultFormula" hidden></div>
+          <button type="button" class="formula-btn" id="formulaBtn" aria-pressed="false" aria-controls="resultFormula">إظهار معادلة التحويل</button>
           <div class="result-bottom">
             <span id="resultEquation" class="ltr"></span>
             <span class="result-actions">
@@ -84,7 +86,18 @@
           <button type="button" class="select-btn mini-btn" id="precBtn" aria-haspopup="dialog" aria-labelledby="precLbl precBtn"></button>
         </div>
 
-        <div class="note-box"><span class="note-icon" aria-hidden="true">ƒx</span><div><b>ملاحظة هندسية</b><p id="categoryNote"></p></div></div>
+        <div class="note-box" id="noteBox" aria-roledescription="carousel" aria-label="ملاحظات هندسية">
+          <span class="note-icon" aria-hidden="true">ƒx</span>
+          <div class="note-main">
+            <b>ملاحظة هندسية</b>
+            <div id="noteSlide"><p id="categoryNote"></p><p class="note-formula ltr" id="noteFormula" hidden></p></div>
+            <div class="note-nav">
+              <button type="button" id="notePrev" aria-label="الملاحظة السابقة">‹</button>
+              <span id="noteCount" class="ltr"></span>
+              <button type="button" id="noteNext" aria-label="الملاحظة التالية">›</button>
+            </div>
+          </div>
+        </div>
 
         <section class="card saved" aria-labelledby="savedTitle">
           <div class="seg" role="tablist" aria-label="المحفوظات" id="savedTabs">

@@ -54,6 +54,30 @@ const Engine = (() => {
     return null;
   }
 
+  /* معادلة التحويل العامة (نص) بين وحدتين */
+  const TEMP = {
+    "°C>°F": "°F = °C × 1.8 + 32", "°F>°C": "°C = (°F − 32) ÷ 1.8",
+    "°C>K": "K = °C + 273.15", "K>°C": "°C = K − 273.15",
+    "°C>°R": "°R = (°C + 273.15) × 1.8", "°R>°C": "°C = °R ÷ 1.8 − 273.15",
+    "°F>K": "K = (°F + 459.67) ÷ 1.8", "K>°F": "°F = K × 1.8 − 459.67",
+    "°F>°R": "°R = °F + 459.67", "°R>°F": "°F = °R − 459.67",
+    "K>°R": "°R = K × 1.8", "°R>K": "K = °R ÷ 1.8"
+  };
+  function formula(cat, from, to) {
+    if (from === to) return `${to} = ${from}`;
+    if (cat.id === "temperature") return TEMP[`${from}>${to}`];
+    const a = unitOf(cat, from), b = unitOf(cat, to);
+    if (from === "°API") {
+      const k = K.WATER60F / b.f;
+      return `${to} = 141.5 ÷ (131.5 + °API)` + (Math.abs(k - 1) < 1e-12 ? "" : ` × ${fmtSig(k, 7)}`);
+    }
+    if (to === "°API") {
+      const k = a.f / K.WATER60F;
+      return `°API = 141.5 ÷ ${Math.abs(k - 1) < 1e-12 ? from : `(${from} × ${fmtSig(k, 7)})`} − 131.5`;
+    }
+    return `${to} = ${from} × ${fmtSig(a.f / b.f, 7)}`;
+  }
+
   /* ---------- معامل الانحراف Z (Hall-Yarborough + Sutton pseudo-criticals) ---------- */
   function zFactor(pPsia, tRankine, gamma) {
     const ppc = 756.8 - 131.0 * gamma - 3.6 * gamma * gamma;   // psia
@@ -79,5 +103,5 @@ const Engine = (() => {
     return { z: A * ppr / y, ppr, tpr, inRange: tpr >= 1.2 && tpr <= 3 && ppr >= 0.2 && ppr <= 30 };
   }
 
-  return { catById, convertible, unitOf, toBase, fromBase, convert, fmt, fmtSig, sanityWarning, zFactor };
+  return { catById, convertible, unitOf, toBase, fromBase, convert, fmt, fmtSig, sanityWarning, formula, zFactor };
 })();

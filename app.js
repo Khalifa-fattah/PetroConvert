@@ -43,7 +43,9 @@ function parseNum(raw) {
   let s = String(raw).trim();
   if (!s) return NaN;
   s = s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0)
-       .replace(/[٫,]/g, ".").replace(/[٬\s]/g, "").replace(/[−–]/g, "-");
+       .replace(/[٬\s]/g, "").replace(/٫/g, ".").replace(/[−–]/g, "-");
+  // 1,000 و 1,234,567.5 فواصل آلاف، أما 1,5 و 0,125 ففاصلة عشرية
+  s = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
   return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN;
 }
 /* عزل الأرقام مع الدرجات (60°F) كي لا ينعكس ترتيبها داخل النص العربي */
@@ -186,6 +188,7 @@ function pickPrecision(onChange) {
    ============================================================ */
 const S = { cat: null, from: "", to: "" };
 let recentTimer = null;
+let userActed = false;   // لا نسجل القيمة الافتراضية في آخر التحويلات
 
 function selectCategory(id, opts = {}) {
   S.cat = Engine.catById(id) || CATEGORIES[0];
@@ -198,8 +201,39 @@ function selectCategory(id, opts = {}) {
   if (opts.value !== undefined) $("inputValue").value = opts.value;
   Store.data.cat = S.cat.id;
   setSelectBtn($("catBtn"), S.cat.name, S.cat.sym);
-  $("categoryNote").textContent = bidi(S.cat.note);
+  showNote(0);
   updateConverter();
+}
+
+/* ---------- بطاقة الملاحظات: الأولى خاصة بالتصنيف ثم الملاحظات العامة ---------- */
+let noteIndex = 0, noteTimer = null;
+function showNote(i) {
+  const list = [{ t: S.cat.note }, ...NOTES];
+  noteIndex = (i + list.length) % list.length;
+  const note = list[noteIndex];
+  $("categoryNote").textContent = bidi(note.t);
+  $("noteFormula").textContent = note.f || "";
+  $("noteFormula").hidden = !note.f;
+  $("noteCount").textContent = `${noteIndex + 1} / ${list.length}`;
+  const slide = $("noteSlide");                  // إعادة تشغيل حركة الظهور
+  slide.classList.remove("note-in"); void slide.offsetWidth; slide.classList.add("note-in");
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => showNote(noteIndex + 1), 60000);
+}
+function initNotes() {
+  const box = $("noteBox");
+  let start = null;
+  $("noteNext").addEventListener("click", () => showNote(noteIndex + 1));
+  $("notePrev").addEventListener("click", () => showNote(noteIndex - 1));
+  box.addEventListener("pointerdown", e => { start = { x: e.clientX, y: e.clientY }; });
+  box.addEventListener("pointercancel", () => { start = null; });
+  box.addEventListener("pointerup", e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    start = null;
+    // الواجهة من اليمين لليسار: السحب لليمين = التالية
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showNote(noteIndex + (dx > 0 ? 1 : -1));
+  });
 }
 
 function updateConverter() {
@@ -209,6 +243,11 @@ function updateConverter() {
   setSelectBtn($("toBtn"), S.to);
   setSelectBtn($("precBtn"), String(digits));
   $("resultUnit").textContent = S.to;
+  const show = Store.data.showFormula === true;
+  $("resultFormula").hidden = !show;
+  $("resultFormula").textContent = show ? Engine.formula(S.cat, S.from, S.to) : "";
+  $("formulaBtn").setAttribute("aria-pressed", show ? "true" : "false");
+  $("formulaBtn").textContent = show ? "إخفاء معادلة التحويل" : "إظهار معادلة التحويل";
   const warn = $("convWarn");
   const raw = $("inputValue").value.trim();
   if (!finite(value)) {
@@ -228,7 +267,7 @@ function updateConverter() {
   Store.data.units[S.cat.id] = { from: S.from, to: S.to };
   Store.save();
   clearTimeout(recentTimer);
-  if (finite(value)) recentTimer = setTimeout(() => pushRecent(value), 1500);
+  if (userActed && finite(value)) recentTimer = setTimeout(() => pushRecent(value), 1500);
 }
 
 function pushRecent(value) {
@@ -274,26 +313,28 @@ function renderSaved() {
 }
 
 function openConverter(catId, from, to, value) {
+  userActed = true;
   selectCategory(catId, { from, to, value: value === undefined ? undefined : String(value) });
   if (location.hash !== "#/convert") location.hash = "#/convert"; else window.scrollTo(0, 0);
 }
 
 function initConverter() {
   $("catBtn").addEventListener("click", () => Sheet.pick({ title: "اختر التصنيف", searchable: true, selected: S.cat.id, items: categoryItems(false),
-    onPick: id => { selectCategory(id); } }));
+    onPick: id => { userActed = true; selectCategory(id); } }));
   const unitPicker = which => () => Sheet.pick({ title: which === "from" ? "من وحدة" : "إلى وحدة", searchable: true,
-    selected: S[which], items: unitItems(S.cat), onPick: v => { S[which] = v; updateConverter(); } });
+    selected: S[which], items: unitItems(S.cat), onPick: v => { userActed = true; S[which] = v; updateConverter(); } });
   $("fromBtn").addEventListener("click", unitPicker("from"));
   $("toBtn").addEventListener("click", unitPicker("to"));
-  $("swapBtn").addEventListener("click", () => { [S.from, S.to] = [S.to, S.from]; updateConverter(); });
+  $("swapBtn").addEventListener("click", () => { userActed = true; [S.from, S.to] = [S.to, S.from]; updateConverter(); });
   $("precBtn").addEventListener("click", () => pickPrecision(() => { updateConverter(); if (calcState.current) runCompute(); }));
-  $("inputValue").addEventListener("input", updateConverter);
+  $("inputValue").addEventListener("input", () => { userActed = true; updateConverter(); });
   $("signBtn").addEventListener("click", () => {
     const el = $("inputValue");
     el.value = el.value.trim().startsWith("-") ? el.value.trim().slice(1) : "-" + el.value.trim();
-    updateConverter(); el.focus();
+    userActed = true; updateConverter(); el.focus();
   });
   $("favBtn").addEventListener("click", toggleFav);
+  $("formulaBtn").addEventListener("click", () => { Store.data.showFormula = !Store.data.showFormula; updateConverter(); });
   $("copyBtn").addEventListener("click", () => copyText(`${plainResult()} ${S.to}`));
   $("tabRecent").addEventListener("click", () => { savedTab = "recent"; renderSaved(); });
   $("tabFav").addEventListener("click", () => { savedTab = "fav"; renderSaved(); });
@@ -623,6 +664,7 @@ initConverter();
 initUnits();
 initFactors();
 initCalc();
+initNotes();
 initInstall();
 initServiceWorker();
 window.addEventListener("hashchange", route);

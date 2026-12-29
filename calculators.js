@@ -227,6 +227,7 @@ const CALCS = [
       const w = [];
       if (dh <= 0 || dpo < 0 || len < 0) w.push(err("الأقطار والطول يجب أن تكون قيماً موجبة."));
       if (dpo >= dh) w.push(err("قطر الأنبوب الخارجي يجب أن يكون أصغر من قطر البئر."));
+      if (Number.isFinite(dpi) && dpi <= 0) w.push(err("القطر الداخلي للأنبوب يجب أن يكون أكبر من الصفر."));
       if (Number.isFinite(dpi) && dpi >= dpo) w.push(err("القطر الداخلي للأنبوب يجب أن يكون أصغر من قطره الخارجي."));
       if (w.length) return { results: [], warnings: w };
       const area = d => Math.PI / 4 * d * d;           // م² (لأن d بالمتر) = م³/م
