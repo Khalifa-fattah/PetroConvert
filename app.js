@@ -49,7 +49,9 @@ function parseNum(raw) {
   return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN;
 }
 /* عزل الأرقام مع الدرجات (60°F) كي لا ينعكس ترتيبها داخل النص العربي */
-const bidi = s => s.replace(/([−\d.]+\s?°[CFR])/g, "\u2066$1\u2069");
+// كل مقطع لاتيني/رقمي (مثل °API أو 8.337 ppg) يُعزل ليُقرأ من اليسار إلى اليمين
+const LTR_RUN = /[°µ−]?[A-Za-z0-9](?:[A-Za-z0-9°µ²³⁻⁶₂·\/.,%\-]| (?=[A-Za-z0-9°µ−])| [=≈×] (?=[A-Za-z0-9°µ−]))*(?<![.,\- ])/g;
+const bidi = s => s.replace(LTR_RUN, "\u2066$&\u2069");
 const plainNum = n => String(Number(n.toPrecision(10)));
 const finite = Number.isFinite;
 
@@ -233,7 +235,7 @@ function selectCategory(id, opts = {}) {
 /* ---------- بطاقة الملاحظات: الأولى خاصة بالتصنيف ثم الملاحظات العامة ---------- */
 let noteIndex = 0, noteTimer = null;
 function showNote(i) {
-  const list = [{ t: S.cat.note }, ...NOTES];
+  const list = [{ t: S.cat.note, f: S.cat.f }, ...NOTES];
   noteIndex = (i + list.length) % list.length;
   const note = list[noteIndex];
   $("categoryNote").textContent = bidi(note.t);
@@ -479,7 +481,10 @@ function renderUnits() {
     if (!units.length) continue;
     total += units.length;
     if (catId === "all" || q) box.append(h("div", { class: "group-title" }, h("span", { class: "cat-chip", text: cat.sym }), cat.name));
-    else box.append(h("p", { class: "cat-note", text: bidi(cat.note) }));
+    else {
+      box.append(h("p", { class: "cat-note", text: bidi(cat.note) }));
+      if (cat.f) { const eq = h("p", { class: "cat-note ltr" }); showFormula(eq, cat.f); box.append(eq); }
+    }
     for (const x of units) {
       const body = [
         h("span", { class: "u-sym", text: x.s }),

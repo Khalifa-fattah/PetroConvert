@@ -152,7 +152,8 @@ const CATEGORIES = [
 
   /* ---------------- الحفر ---------------- */
   { id: "density", group: "drilling", name: "الكثافة ووزن الطين", sym: "ppg", def: ["ppg", "SG"], positive: true,
-    note: "ppg = رطل/جالون أمريكي. SG نسبة إلى الماء عند 60°F (الماء العذب ≈ 8.337 ppg؛ وتظهر 8.345 عند اعتماد 1 جم/سم³). °API غير خطي: SG = 141.5 / (131.5 + API).",
+    note: "ppg = رطل/جالون أمريكي. SG نسبة إلى الماء عند 60°F (الماء العذب ≈ 8.337 ppg؛ وتظهر 8.345 عند اعتماد 1 جم/سم³). °API غير خطي.",
+    f: "SG = 141.5 / (131.5 + °API)",
     units: [
       u("ppg", "Pound per US gallon", "رطل/جالون أمريكي", K.PPG), u("SG", "Specific gravity (60°F)", "الكثافة النوعية", K.WATER60F),
       { s: "°API", en: "API gravity", ar: "كثافة API",
@@ -161,7 +162,8 @@ const CATEGORIES = [
       u("lb/ft³", "Pound per cubic foot", "رطل/قدم³", K.LBM / K.FT3), u("lb/bbl", "Pound per barrel", "رطل/برميل", K.LBM / K.BBL)
     ] },
   { id: "capacity", group: "drilling", name: "السعة الخطية (Capacity)", sym: "bbl/ft", def: ["bbl/ft", "L/m"], positive: true,
-    note: "حجم السائل لكل وحدة طول داخل أنبوب أو حلقة. سعة الأنبوب (bbl/ft) = ID² / 1029.4 حيث ID بالبوصة.",
+    note: "حجم السائل لكل وحدة طول داخل أنبوب أو حلقة. سعة الأنبوب بوحدة bbl/ft تُحسب من القطر الداخلي ID بالبوصة.",
+    f: "Capacity = ID² / 1029.4",
     units: [
       u("m³/m", "Cubic meter per meter", "م³/متر", 1), u("L/m", "Liter per meter", "لتر/متر", 1e-3),
       u("bbl/ft", "Barrel per foot", "برميل/قدم", K.BBL / K.FT), u("bbl/m", "Barrel per meter", "برميل/متر", K.BBL),

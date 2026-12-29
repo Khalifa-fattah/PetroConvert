@@ -133,7 +133,7 @@ const Engine = (() => {
     };
     const lin = s => catById("density").units.find(x => x.s === s);
     return {
-      ...catById("density"), gas: { pPsia, tF, tR, zManual, zFor, gamma }, def: ["γg", "lb/ft³"],
+      ...catById("density"), f: undefined, gas: { pPsia, tF, tR, zManual, zFor, gamma }, def: ["γg", "lb/ft³"],
       note: "كثافة الغاز تعتمد على الضغط والحرارة و Z. و γg كثافة نسبية للهواء وليست للماء، ولا توجد للغاز درجة °API.",
       units: [{ s: "γg", en: "Gas specific gravity (air = 1)", ar: "الكثافة النسبية للغاز", toB: rho, fromB: gamma },
               lin("lb/ft³"), lin("kg/m³"), lin("g/cm³"), lin("ppg")]
