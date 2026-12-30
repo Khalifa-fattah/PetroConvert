@@ -226,3 +226,15 @@ button.unit-card:hover{border-color:var(--teal)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:360px){.brand-text small{display:none}.status-pill span{display:none}.input-unit{grid-template-columns:1fr 96px}}
 @media (min-width:481px){.overlay{align-items:center}.sheet{border-radius:22px;max-height:78dvh}}
+
+/* التحكم في البئر ومعادلاتي */
+.eq-block{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.eq-group{display:inline-flex;align-items:center;gap:.3em;flex-wrap:wrap}
+.table-card{overflow-x:auto}
+.ks-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;text-align:center}
+.ks-table th,.ks-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.var-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.var-row input{width:100%}
+#calcForm>.calc-field>input{width:100%}
+.res-u{font-size:14px;font-weight:600;color:#6fe3d4}
+#calcResults>*+*{margin-top:10px}

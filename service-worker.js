@@ -1,6 +1,6 @@
-const CACHE_NAME = "petroconvert-v8";
+const CACHE_NAME = "petroconvert-v9";
 const APP_SHELL = [
-  "./", "./index.html", "./styles.css", "./data.js", "./engine.js", "./calculators.js", "./app.js",
+  "./", "./index.html", "./styles.css", "./data.js", "./engine.js", "./calculators.js", "./app.js", "./wellcontrol.js", "./custom.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2", "./fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2",
   "./fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2", "./fonts/ibm-plex-sans-arabic-latin-400-normal.woff2",

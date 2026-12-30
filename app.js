@@ -418,7 +418,7 @@ function initConverter() {
   $("fromBtn").addEventListener("click", unitPicker("from"));
   $("toBtn").addEventListener("click", unitPicker("to"));
   $("swapBtn").addEventListener("click", () => { userActed = true; [S.from, S.to] = [S.to, S.from]; updateConverter(); });
-  $("precBtn").addEventListener("click", () => pickPrecision(() => { updateConverter(); if (calcState.current) runCompute(); }));
+  $("precBtn").addEventListener("click", () => pickPrecision(() => { updateConverter(); if (rendered.calc) runCompute(); }));
   $("inputValue").addEventListener("input", () => { userActed = true; updateConverter(); });
   $("signBtn").addEventListener("click", () => {
     const el = $("inputValue");
@@ -555,6 +555,8 @@ function initFactors() {
 /* ============================================================
    الحاسبات
    ============================================================ */
+const DOMAINS = [["general", "الحاسبات الهندسية"], ["well", "التحكم في البئر"], ["custom", "معادلاتي"]];
+const domain = () => (DOMAINS.some(d => d[0] === Store.data.domain) ? Store.data.domain : "general");
 const calcState = { current: null };
 const getCalc = () => CALCS.find(c => c.id === Store.data.calc) || CALCS[0];
 
@@ -604,6 +606,10 @@ function makeCtx(calc, st) {
 }
 
 function renderCalcForm() {
+  setSelectBtn($("domainBtn"), DOMAINS.find(d => d[0] === domain())[1]);
+  $("calcLbl").textContent = domain() === "general" ? "اختر الحاسبة" : "اختر المعادلة";
+  if (domain() === "well") return WellUI.render();
+  if (domain() === "custom") return CustomUI.render();
   const calc = getCalc(), st = stateFor(calc);
   calcState.current = calc;
   setSelectBtn($("calcBtn"), calc.title);
@@ -652,6 +658,8 @@ function renderCalcForm() {
 }
 
 function runCompute() {
+  if (domain() === "well") return WellUI.compute();
+  if (domain() === "custom") return CustomUI.compute();
   const calc = calcState.current || getCalc(), st = stateFor(calc);
   const out = calc.compute(makeCtx(calc, st)) || { results: [], warnings: [] };
   const digits = Store.data.precision;
@@ -689,7 +697,9 @@ function runCompute() {
 }
 
 function initCalc() {
-  $("calcBtn").addEventListener("click", () => Sheet.pick({ title: "اختر الحاسبة", selected: getCalc().id,
+  $("domainBtn").addEventListener("click", () => Sheet.pick({ title: "اختر المجال", selected: domain(),
+    items: DOMAINS.map(([value, label]) => ({ value, label })), onPick: id => { Store.data.domain = id; Store.save(); renderCalcForm(); window.scrollTo(0, 0); } }));
+  $("calcBtn").addEventListener("click", () => domain() === "well" ? WellUI.choose() : domain() === "custom" ? CustomUI.choose() : Sheet.pick({ title: "اختر الحاسبة", selected: getCalc().id,
     items: CALCS.map(c => ({ value: c.id, label: c.title })), onPick: id => { Store.data.calc = id; Store.save(); renderCalcForm(); window.scrollTo(0, 0); } }));
 }
 

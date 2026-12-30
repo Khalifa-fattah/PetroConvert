@@ -150,7 +150,11 @@
 
       <!-- ============ الحاسبات ============ -->
       <section class="page" id="page-calc" aria-labelledby="h-calc" hidden>
-        <h1 class="page-title" id="h-calc">الحاسبات الهندسية</h1>
+        <h1 class="page-title" id="h-calc">الحاسبات</h1>
+        <div class="field">
+          <span class="lbl" id="domainLbl">المجال</span>
+          <button type="button" class="select-btn cat-btn" id="domainBtn" aria-haspopup="dialog" aria-labelledby="domainLbl domainBtn"></button>
+        </div>
         <div class="field">
           <span class="lbl" id="calcLbl">اختر الحاسبة</span>
           <button type="button" class="select-btn cat-btn" id="calcBtn" aria-haspopup="dialog" aria-labelledby="calcLbl calcBtn"></button>
@@ -192,6 +196,8 @@
   <script src="data.js"></script>
   <script src="engine.js"></script>
   <script src="calculators.js"></script>
+  <script src="wellcontrol.js"></script>
+  <script src="custom.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
